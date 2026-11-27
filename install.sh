@@ -1,8 +1,8 @@
 #!/bin/sh
-# NovaPlay smart installer
+# WG Media Player smart installer
 # -----------------------------------------------------------------------------
 # One-liner:
-#   wget -qO - https://raw.githubusercontent.com/westy4ever/novaplay/main/install.sh | sh
+#   wget -qO - https://raw.githubusercontent.com/westy4ever/wgmediaplayer/main/install.sh | sh
 #
 # Detects the box architecture + Python version, downloads the matching compiled
 # .ipk from this public repo, and installs it with opkg. TLS verification is ON.
@@ -10,13 +10,14 @@
 
 # --- where the compiled .ipk live (public repo, raw URLs) --------------------
 OWNER="westy4ever"
-REPO="novaplay"
+REPO="wgmediaplayer"
 BRANCH="main"
 BASE="https://raw.githubusercontent.com/$OWNER/$REPO/$BRANCH"
-PKG="enigma2-plugin-extensions-novaplay"
+PKG="enigma2-plugin-extensions-wgmediaplayer"
+PLUGDIR="/usr/lib/enigma2/python/Plugins/Extensions/WGMediaPlayer"
 
-say()  { echo "[NovaPlay] $*"; }
-die()  { echo "[NovaPlay] ERROR: $*" >&2; exit 1; }
+say()  { echo "[WG Media Player] $*"; }
+die()  { echo "[WG Media Player] ERROR: $*" >&2; exit 1; }
 
 # --- scratch dir -------------------------------------------------------------
 TMP=/tmp
@@ -105,9 +106,20 @@ if head -c 120 "$FILE" | grep -qi '<html\|404: *Not Found'; then
     die "no build published for ${ARCH}/py${PYV} yet (got an error page)."
 fi
 
+# --- clean any stale .py/.pyc from a previous source install -----------------
+# The compiled build ships .so; leftover .py/.pyc from an older (source) install
+# in the same folder can shadow a module. Remove only Python caches and sources,
+# never user data (settings live in /etc/enigma2, not here).
+if [ -d "$PLUGDIR" ]; then
+    say "clearing old python files from $PLUGDIR"
+    find "$PLUGDIR" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null
+    find "$PLUGDIR" -name '*.pyc' -delete 2>/dev/null
+    find "$PLUGDIR" -name '*.py' ! -name 'plugin.py' ! -name '__init__.py' -delete 2>/dev/null
+fi
+
 # --- install -----------------------------------------------------------------
 say "installing..."
 opkg install --force-reinstall --force-overwrite "$FILE" || { rm -f "$FILE"; die "opkg install failed."; }
 rm -f "$FILE"
 sync
-say "done. Restart the GUI (or reboot) to load NovaPlay."
+say "done. Restart the GUI (or reboot) to load WG Media Player."
